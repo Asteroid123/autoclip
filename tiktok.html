@@ -1,0 +1,81 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>AutoClip – TikTok sign-in</title>
+<link rel="icon" href="logo.svg" type="image/svg+xml">
+<link rel="stylesheet" href="style.css">
+<style>
+  .finish { display: inline-block; margin: 8px 0 4px; padding: 12px 20px; border-radius: 10px; background: #ff7a59; color: #09090b; font-weight: 700; text-decoration: none; }
+  .finish:hover { background: #ff9a7f; color: #09090b; }
+  .code { display: flex; gap: 8px; margin: 8px 0; }
+  .code input { flex: 1; min-width: 0; padding: 10px 12px; border: 1px solid #3f3f46; border-radius: 8px; background: #18181b; color: #f4f4f5; font: 14px ui-monospace, monospace; }
+  .code button { padding: 10px 16px; border: 0; border-radius: 8px; background: #27272a; color: #f4f4f5; font-weight: 600; cursor: pointer; }
+  [hidden] { display: none !important; }
+</style>
+</head>
+<body>
+<main>
+  <header class="brand">
+    <a href="./"><img src="logo.svg" width="44" height="44" alt="AutoClip home"></a>
+    <h1>TikTok sign-in</h1>
+  </header>
+
+  <section id="done" hidden>
+    <p class="lead">TikTok said yes. One step left: hand the sign-in to AutoClip on your PC.</p>
+    <p><a class="finish" id="finish" href="#">Finish on this PC</a></p>
+    <p class="muted" id="auto" hidden>Taking you there now…</p>
+    <h2>Signed in on your phone?</h2>
+    <p>Copy this code, then paste it in AutoClip's TikTok card on the PC (Autopilot page → TikTok drafts → <em>Signed in on a phone?</em>).</p>
+    <div class="code"><input id="code" readonly aria-label="Sign-in code"><button id="copy" type="button">Copy</button></div>
+    <p class="muted">The code works once, for a few minutes, and only together with AutoClip on your own PC.</p>
+  </section>
+
+  <section id="refused" hidden>
+    <p class="lead">TikTok didn't connect.</p>
+    <p id="reason"></p>
+    <p>Go back to AutoClip and press <strong>Sign in with TikTok</strong> to try again.</p>
+  </section>
+
+  <section id="empty" hidden>
+    <p class="lead">This page finishes AutoClip's TikTok sign-in.</p>
+    <p>Start it from the TikTok card on AutoClip's Autopilot page. AutoClip sends each clip to its owner's own TikTok inbox as a draft; nothing is posted without them.</p>
+  </section>
+
+  <p class="muted"><a href="privacy.html">Privacy policy</a> · <a href="terms.html">Terms of service</a></p>
+</main>
+<script>
+  (function () {
+    var query = new URLSearchParams(location.search)
+    var code = query.get('code'), state = query.get('state')
+    if (query.get('error')) {
+      document.getElementById('reason').textContent = query.get('error_description') || query.get('error')
+      document.getElementById('refused').hidden = false
+      return
+    }
+    if (!code || !state) {
+      document.getElementById('empty').hidden = false
+      return
+    }
+    var finish = 'http://localhost:8000/api/tiktok/callback?' + new URLSearchParams({ code: code, state: state })
+    document.getElementById('finish').href = finish
+    var box = document.getElementById('code')
+    box.value = code + '|' + state
+    document.getElementById('copy').onclick = function () {
+      box.select()
+      if (navigator.clipboard) navigator.clipboard.writeText(box.value)
+      else document.execCommand('copy')
+      this.textContent = 'Copied'
+    }
+    document.getElementById('done').hidden = false
+    // on the PC, go straight on; a phone can't reach the PC this way, so it shows the code instead
+    if (!/Android|iPhone|iPad|iPod|Mobile/i.test(navigator.userAgent)) {
+      document.getElementById('auto').hidden = false
+      location.assign(finish)
+    }
+  })()
+</script>
+</body>
+</html>
